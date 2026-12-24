@@ -83,6 +83,7 @@ By default, the agent uses an isolated browser profile at `~/.ms-rewards-agent/e
    ```
 
 The `--profile` flag matches against display name, email, account name, or folder name (case-insensitive).
+If Microsoft redirects to sign-in or MFA, complete it in the browser window. The agent now waits up to 10 minutes for authentication before continuing instead of exiting immediately. The isolated profile is reused on later runs so its refreshed session survives; delete its directory under `~/.ms-rewards-agent/profiles/` if you need to copy the original Edge profile again.
 
 ## Architecture
 

@@ -5,6 +5,7 @@ import { randomDelay } from "../utils/humanizer";
 import { matchQueryBank } from "../utils/embeddings";
 
 const REWARDS_EARN_URL = "https://rewards.bing.com/earn";
+const AUTHENTICATION_TIMEOUT_MS = 10 * 60 * 1000;
 
 interface ActivityInfo {
   index: number;
@@ -67,6 +68,36 @@ export class ClickHandler implements TaskHandler {
     return this.normalizeExploreQuery(activity.title);
   }
 
+  private async waitForManualAuthentication(page: Page): Promise<void> {
+    if (typeof page.url !== "function") return;
+
+    const currentUrl = page.url();
+    const authenticationHosts = [
+      "login.live.com",
+      "login.microsoftonline.com",
+      "account.live.com",
+    ];
+    const isAuthenticationPage = authenticationHosts.some((host) =>
+      currentUrl.toLowerCase().includes(host),
+    );
+
+    if (!isAuthenticationPage) return;
+
+    console.log(
+      "\n[ClickHandler] Microsoft sign-in or MFA is required.\n" +
+        "Complete the authentication in the open browser window.\n" +
+        "The agent will continue automatically after sign-in (up to 10 minutes).\n",
+    );
+
+    await page.waitForURL(
+      (url) =>
+        url.hostname === "rewards.bing.com" &&
+        url.pathname.startsWith("/earn"),
+      { timeout: AUTHENTICATION_TIMEOUT_MS, waitUntil: "domcontentloaded" },
+    );
+    await randomDelay(2000, 4000);
+  }
+
   async run(page: Page): Promise<ActionResult> {
     console.log(`[ClickHandler] Starting... (dryRun: ${this.config.dryRun})`);
     const result: ActionResult = {
@@ -82,6 +113,7 @@ export class ClickHandler implements TaskHandler {
       // 1. Navigate to the Rewards activities page
       await this.browser.goto(REWARDS_EARN_URL);
       await randomDelay(2000, 4000);
+      await this.waitForManualAuthentication(page);
 
       // 2. Find clickable reward activities
       const activities = await this.findClickableActivities(page);
