@@ -225,6 +225,16 @@ export function isEdgeRunning(): boolean {
 export function copyProfileToIsolated(profileFolderName: string): string {
   const edgeUserDataDir = getEdgeUserDataDir();
   const isolatedBaseDir = getAgentProfileDir(profileFolderName);
+  const profileDst = join(isolatedBaseDir, profileFolderName);
+
+  // Once created, the isolated profile owns its login state. Re-copying the
+  // source Cookies and session files would discard MFA completed by the agent.
+  if (existsSync(profileDst)) {
+    console.log(
+      `Reusing isolated profile (session and MFA state preserved): ${isolatedBaseDir}`,
+    );
+    return isolatedBaseDir;
+  }
 
   // Create isolated base directory
   mkdirSync(isolatedBaseDir, { recursive: true });
@@ -238,7 +248,6 @@ export function copyProfileToIsolated(profileFolderName: string): string {
 
   // Copy the profile folder
   const profileSrc = join(edgeUserDataDir, profileFolderName);
-  const profileDst = join(isolatedBaseDir, profileFolderName);
 
   if (!existsSync(profileSrc)) {
     throw new Error(`Edge profile folder not found: ${profileSrc}`);

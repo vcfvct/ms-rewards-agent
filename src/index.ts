@@ -233,7 +233,7 @@ const main = async () => {
       "Fatal error occurred",
       err instanceof Error ? err : String(err),
     );
-    process.exit(1);
+    process.exitCode = 1;
   } finally {
     await browser.close();
     console.log("\nAgent finished.");

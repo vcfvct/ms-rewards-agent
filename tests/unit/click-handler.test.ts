@@ -118,6 +118,19 @@ describe('ClickHandler', () => {
       expect(result.status).toBe('failed');
       expect(result.meta).toHaveProperty('error');
     });
+
+    it('should wait for manual authentication instead of exiting on an MFA page', async () => {
+      mockPage.url = vi.fn().mockReturnValue('https://login.live.com/oauth20_authorize.srf');
+      mockPage.waitForURL = vi.fn().mockResolvedValue(undefined);
+
+      const handler = new ClickHandler(mockBrowser);
+      await handler.run(mockPage);
+
+      expect(mockPage.waitForURL).toHaveBeenCalledWith(
+        expect.any(Function),
+        expect.objectContaining({ timeout: 10 * 60 * 1000 }),
+      );
+    });
   });
 
   describe('Earn page discovery', () => {
